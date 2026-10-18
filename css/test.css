@@ -330,3 +330,25 @@ textarea.tz-input, .tz-answer { resize: vertical; min-height: 78px; }
   .tz-toasts { left: 12px; right: 12px; top: 68px; }
   .tz-toast { max-width: none; }
 }
+
+/* ---- Subject card popup + time-up warning ---- */
+.tz-subject.tz-clickable { cursor: pointer; transition: transform .15s, border-color .15s; }
+.tz-subject.tz-clickable:hover { transform: translateY(-2px); border-color: var(--accent); }
+.tz-sj-overall { margin: 14px 0 6px; }
+.tz-sj-overall-top { display: flex; justify-content: space-between; margin-bottom: 8px; font-size: 14px; }
+.tz-qpick { cursor: pointer; transition: border-color .15s, transform .15s; }
+.tz-qpick:hover { border-color: var(--accent); transform: translateY(-1px); }
+.tz-qpick .tz-bar { margin-top: 10px; }
+#subjectModal .tz-hint { margin: 6px 0 4px; }
+
+.tz-timeup { text-align: center; padding-top: 24px; }
+.tz-timeup-icon { font-size: 40px; margin-bottom: 6px; }
+.tz-timeup h3 { color: var(--danger); margin-bottom: 6px; }
+.tz-extend-chips { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 16px; }
+.tz-extend-chips button {
+  padding: 12px 0; border-radius: 10px; border: 1px solid var(--border);
+  background: var(--surface-2); color: var(--text); font-weight: 700; font-size: 14px; cursor: pointer;
+  transition: background .15s, border-color .15s;
+}
+.tz-extend-chips button:hover { background: var(--accent); border-color: var(--accent); color: #fff; }
+#timeUpModal .tz-sheet-foot { justify-content: center; }

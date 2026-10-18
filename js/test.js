@@ -95,6 +95,21 @@ function bindUI() {
   $("edSave").onclick = saveEditQuestion;
   $("edDelete").onclick = deleteQuestion;
 
+  // subject progress card -> questions popup
+  $("subjectsGrid").addEventListener("click", (e) => {
+    const card = e.target.closest(".tz-subject[data-sid]");
+    if (card) openSubjectModal(card.dataset.sid);
+  });
+
+  // time-up popup
+  document
+    .querySelectorAll("[data-extend]")
+    .forEach((b) => (b.onclick = () => extendTime(Number(b.dataset.extend))));
+  $("tuEndBtn").onclick = () => {
+    closeModal("timeUpModal");
+    finishTest();
+  };
+
   // report
   $("rpClose").onclick = closeReport;
   $("rpDone").onclick = closeReport;
@@ -343,7 +358,7 @@ function renderOverview() {
       .map((s, i) => {
         const none = s.total - s.mastered - s.inProgress;
         return `
-      <div class="tz-subject">
+      <div class="tz-subject tz-clickable" data-sid="${esc(s.subjectId)}" role="button" tabindex="0" title="View questions">
         <div class="tz-subject-head">
           <div><h3>${esc(s.subjectName)}</h3>
           <small>${s.chapters.length} chapter${s.chapters.length === 1 ? "" : "s"} · ${s.total} question${s.total === 1 ? "" : "s"}</small></div>
@@ -441,6 +456,129 @@ function makeDonut(canvas, values, colors, centerText, size) {
         centerText: { text: centerText, size: size || 22 },
       },
     },
+  });
+}
+
+/* ================= SUBJECT POPUP (questions + % progress) ================= */
+function qPctStore() {
+  try {
+    return JSON.parse(localStorage.getItem("tzQPct_" + getUserId()) || "{}");
+  } catch {
+    return {};
+  }
+}
+function saveQPct(results) {
+  const store = qPctStore();
+  Object.keys(results).forEach((id) => {
+    store[id] = Math.max(store[id] || 0, results[id]);
+  });
+  try {
+    localStorage.setItem("tzQPct_" + getUserId(), JSON.stringify(store));
+  } catch {}
+}
+/** best known match % for a question, or null if never attempted */
+function questionPct(q, store) {
+  const v = [q.bestMatch, q.matchPct, q.avgMatch, q.pct, q.lastMatch].find(
+    (x) => x !== undefined && x !== null && x !== "",
+  );
+  if (v !== undefined) return Number(v);
+  const l = store[q.questionId];
+  return l === undefined ? null : l;
+}
+
+async function openSubjectModal(subjectId) {
+  const sub = TZ.overview.subjects.find(
+    (s) => String(s.subjectId) === String(subjectId),
+  );
+  if (!sub) return;
+  $("sjTitle").innerText = sub.subjectName;
+  $("sjSub").innerText =
+    `${sub.chapters.length} chapter${sub.chapters.length === 1 ? "" : "s"} · ${sub.total} question${sub.total === 1 ? "" : "s"}`;
+  const pct = sub.total ? Math.round((sub.mastered / sub.total) * 100) : 0;
+  $("sjPct").innerText = pct + "%";
+  $("sjBar").style.width = pct + "%";
+  $("sjList").innerHTML =
+    '<div class="tz-skel"></div><div class="tz-skel"></div>';
+  openModal("subjectModal");
+
+  try {
+    const res = await api("getTestQuestions", {
+      userId: getUserId(),
+      subjectId: sub.subjectId,
+      chapterId: "all",
+    });
+    if (!res || !res.success) throw new Error("Could not load questions");
+    TZ.sjQuestions = res.questions;
+    TZ.sjSubject = sub;
+    renderSubjectQuestions(res.questions);
+  } catch (err) {
+    $("sjList").innerHTML =
+      `<div class="tz-empty"><p>${esc(err.message)}</p></div>`;
+  }
+}
+
+function renderSubjectQuestions(questions) {
+  if (!questions.length) {
+    $("sjList").innerHTML =
+      '<div class="tz-empty"><p>No questions in this subject yet.</p></div>';
+    return;
+  }
+  const store = qPctStore();
+  const groups = {};
+  questions.forEach((q, i) => {
+    (groups[q.chapterName || "Chapter"] =
+      groups[q.chapterName || "Chapter"] || []).push({ q, i });
+  });
+  $("sjList").innerHTML = Object.keys(groups)
+    .map(
+      (ch) =>
+        `<h4 class="tz-q-head-s">${esc(ch)}</h4>` +
+        groups[ch]
+          .map(({ q, i }) => {
+            const p = questionPct(q, store);
+            const has = p !== null;
+            return `<div class="tz-rrow tz-qpick" data-i="${i}" role="button" tabindex="0">
+              <div class="tz-rrow-top">
+                <div class="tz-rrow-q">${esc(q.question)}</div>
+                <span class="tz-badge ${has ? pctClass(p) : "low"}">${has ? p + "%" : "—"}</span>
+              </div>
+              <div class="tz-bar"><i style="width:${has ? p : 0}%;background:${has ? pctColor(p) : "transparent"}"></i></div>
+            </div>`;
+          })
+          .join(""),
+    )
+    .join("");
+
+  $("sjList")
+    .querySelectorAll(".tz-qpick")
+    .forEach((el) => {
+      const go = () => startSingleQuestion(Number(el.dataset.i));
+      el.onclick = go;
+      el.onkeydown = (e) => {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          go();
+        }
+      };
+    });
+}
+
+const SINGLE_Q_MINUTES = 2;
+
+function startSingleQuestion(i) {
+  const q = TZ.sjQuestions[i];
+  const sub = TZ.sjSubject;
+  if (!q || !sub) return;
+  const chap =
+    sub.chapters.find((c) => String(c.chapterId) === String(q.chapterId)) ||
+    sub.chapters.find((c) => c.chapterName === q.chapterName);
+  closeModal("subjectModal");
+  beginSession([q], {
+    subjectId: sub.subjectId,
+    chapterId: chap ? chap.chapterId : q.chapterId || "all",
+    subjectName: sub.subjectName,
+    chapterName: q.chapterName || (chap && chap.chapterName) || "Question",
+    minutes: SINGLE_Q_MINUTES,
   });
 }
 
@@ -660,8 +798,11 @@ function beginSession(questions, meta) {
     evaluated: false,
     startedAt: Date.now(),
     remaining: meta.minutes * 60,
+    elapsed: 0,
+    paused: false,
     ended: false,
   };
+  closeModal("timeUpModal");
   $("tsScope").innerText = `${meta.subjectName} · ${meta.chapterName}`;
   $("testScreen").classList.remove("hidden");
   document.body.style.overflow = "hidden";
@@ -672,13 +813,36 @@ function beginSession(questions, meta) {
   TZ.timer = setInterval(() => {
     const s = TZ.session;
     if (!s || s.ended) return clearInterval(TZ.timer);
+    if (s.paused) return;
     s.remaining--;
+    s.elapsed++;
     updateTimer();
-    if (s.remaining <= 0) {
-      toast("⏰ Time is up!", "warn");
-      finishTest();
-    }
+    if (s.remaining <= 0) showTimeUp();
   }, 1000);
+}
+
+/** Timer hit zero: pause and let the user extend (1/3/5 min) or end the test */
+function showTimeUp() {
+  const s = TZ.session;
+  if (!s || s.ended || s.paused) return;
+  s.paused = true;
+  s.remaining = 0;
+  updateTimer();
+  openModal("timeUpModal");
+  $("timeUpModal").style.zIndex = 3000;
+}
+
+function extendTime(min) {
+  const s = TZ.session;
+  if (!s || s.ended) return;
+  s.remaining += min * 60;
+  s.minutes += min; // keep target / report consistent with the extension
+  s.paused = false;
+  closeModal("timeUpModal");
+  updateTimer();
+  toast(`+${min} minute${min === 1 ? "" : "s"} added.`);
+  const inp = $("ansInput");
+  if (inp && !inp.readOnly) inp.focus();
 }
 
 function updateTimer() {
@@ -821,6 +985,7 @@ async function onExitTest() {
 
 function leaveTest() {
   clearInterval(TZ.timer);
+  closeModal("timeUpModal");
   if (TZ.session) TZ.session.ended = true;
   $("testScreen").classList.add("hidden");
   document.body.style.overflow = "";
@@ -911,10 +1076,8 @@ async function finishTest() {
   s.ended = true;
   clearInterval(TZ.timer);
 
-  const taken = Math.min(
-    s.minutes * 60,
-    Math.round((Date.now() - s.startedAt) / 1000),
-  );
+  closeModal("timeUpModal");
+  const taken = Math.min(s.minutes * 60, s.elapsed);
   const entries = s.qs.map((q) => ({ q, r: s.results[q.questionId] || null }));
   const answered = entries.filter((e) => e.r);
   const avg = answered.length
@@ -943,6 +1106,11 @@ async function finishTest() {
   $("testScreen").classList.add("hidden");
   document.body.style.overflow = "";
   showReport(report);
+
+  // remember per-question best match for the subject popup
+  const pctMap = {};
+  answered.forEach((e) => (pctMap[e.q.questionId] = e.r.pct));
+  saveQPct(pctMap);
 
   // save to backend (only if something was answered)
   if (answered.length) {

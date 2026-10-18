@@ -259,6 +259,46 @@
   </div>
 </div>
 
+<!-- Subject questions popup (opens from a Subject Progress card) -->
+<div class="tz-modal hidden" id="subjectModal">
+  <div class="tz-sheet tz-sheet-lg">
+    <div class="tz-sheet-head">
+      <div>
+        <h3 id="sjTitle">Subject</h3>
+        <small id="sjSub" class="tz-muted"></small>
+      </div>
+      <button class="tz-icon-btn" data-close="subjectModal">✕</button>
+    </div>
+    <div class="tz-sheet-body">
+      <div class="tz-sj-overall">
+        <div class="tz-sj-overall-top"><span>Overall progress</span><b id="sjPct">0%</b></div>
+        <div class="tz-bar"><i id="sjBar" style="width:0%;background:var(--accent)"></i></div>
+      </div>
+      <p class="tz-hint">Tap a question to take a test on that question only.</p>
+      <div id="sjList"></div>
+    </div>
+  </div>
+</div>
+
+<!-- Time-up warning -->
+<div class="tz-modal tz-center hidden" id="timeUpModal">
+  <div class="tz-sheet tz-sheet-xs">
+    <div class="tz-sheet-body tz-timeup">
+      <div class="tz-timeup-icon">⏰</div>
+      <h3>Time's up!</h3>
+      <p class="tz-hint">Your time has run out. Extend the test or end it and see your report.</p>
+      <div class="tz-extend-chips">
+        <button data-extend="1">+1 min</button>
+        <button data-extend="3">+3 min</button>
+        <button data-extend="5">+5 min</button>
+      </div>
+    </div>
+    <div class="tz-sheet-foot">
+      <button class="tz-btn tz-btn-danger" id="tuEndBtn">End test</button>
+    </div>
+  </div>
+</div>
+
 <div class="tz-toasts" id="toasts"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
