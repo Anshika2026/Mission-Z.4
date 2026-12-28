@@ -1,6 +1,6 @@
 export default async function handler(req, res) {
   const BASE_URL =
-    "https://script.google.com/macros/s/AKfycbx4Pwj6RW_FlOTrtfCqUdoNC0ofKAqoQVkGuGNlz4BChBwueHxVRHcMmlrKfQrnjzoS/exec";
+    "https://script.google.com/macros/s/AKfycby7earBvcUeYbOdthUNRlGk1-ltFh6jQIf4gxTP07pUO3Qim2yvZcbzz0AqCRpeRC5n/exec";
 
   try {
     const { action, ...data } = req.body;

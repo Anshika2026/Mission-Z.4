@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Mission Z.4 - Exams</title>
+  <link rel="stylesheet" href="css/exams.css">
+  <link rel="stylesheet" href="css/navbar.css">
+</head>
+<body>
+
+<header class="navbar">
+  <div class="nav-left">
+    <button class="hamburger-btn" id="hamburgerBtn" onclick="toggleMobileMenu()">☰</button>
+    <h2 class="brand">Mission Z</h2>
+  </div>
+
+  <nav class="nav-center">
+    <a href="dashboard.html" class="nav-link">Dashboard</a>
+    <a href="practice.html" class="nav-link">Practice</a>
+    <a href="answers.html" class="nav-link">Answers</a>
+    <a href="keywords.html" class="nav-link">Keywords</a>
+    <a href="mission.html" class="nav-link">Missions</a>
+    <a href="exams.html" class="nav-link">Exams</a>
+    <a href="health.html" class="nav-link">Health</a>
+    <a href="test.html" class="nav-link">Test</a>
+  </nav>
+
+  <div class="nav-right">
+    <button class="btn primary" id="addExamBtn">＋ Add Exam</button>
+    <button class="theme-btn" onclick="toggleTheme()">🌙</button>
+    <div class="user-menu">
+      <button class="user-avatar-btn" id="userAvatarBtn" onclick="toggleUserMenu()">
+        <span id="userInitials">U</span>
+      </button>
+      <div class="user-dropdown hidden" id="userDropdown">
+        <div class="user-dropdown-header">
+          <div class="user-avatar-large" id="userInitialsLarge">U</div>
+          <div>
+            <div class="user-dropdown-name" id="dropdownUserName">User</div>
+            <div class="user-dropdown-id" id="dropdownUserId">Member ID: -</div>
+          </div>
+        </div>
+        <div class="user-dropdown-divider"></div>
+        <button class="user-dropdown-item" onclick="toggleTheme()">🌙 Toggle Theme</button>
+        <button class="user-dropdown-item logout-item" onclick="logout()">🚪 Logout</button>
+      </div>
+    </div>
+  </div>
+</header>
+
+<div class="mobile-overlay hidden" id="mobileOverlay" onclick="closeMobileMenu()"></div>
+<div class="mobile-sidebar" id="mobileSidebar">
+  <div class="mobile-sidebar-header">
+    <h3>Menu</h3>
+    <span onclick="closeMobileMenu()">✖</span>
+  </div>
+  <nav class="mobile-sidebar-links">
+    <a href="dashboard.html">🏠 Dashboard</a>
+    <a href="practice.html">📘 Practice</a>
+    <a href="answers.html">✍ Answers</a>
+    <a href="keywords.html">🧠 Keywords</a>
+    <a href="mission.html">🎯 Missions</a>
+    <a href="exams.html">🎓 Exams</a>
+    <a href="health.html">❤️ Health</a>
+    <a href="test.html">📝 Test</a>
+  </nav>
+  <div class="mobile-sidebar-footer">
+    <button onclick="logout()">🚪 Logout</button>
+  </div>
+</div>
+
+<main class="ex-main">
+  <section class="stats">
+    <div class="stat"><span>Total Exams</span><strong id="statTotal">–</strong></div>
+    <div class="stat"><span>🎯 Primary Targets</span><strong id="statPrimary">–</strong></div>
+    <div class="stat"><span>Applications Open</span><strong id="statOpen">–</strong></div>
+    <div class="stat"><span>Next Deadline</span><strong id="statNext" class="small">–</strong></div>
+  </section>
+
+  <section class="toolbar">
+    <input type="search" id="searchInput" placeholder="🔍 Search by name, category or conducting body">
+    <select id="categoryFilter" aria-label="Category"></select>
+    <select id="sortSelect" aria-label="Sort">
+      <option value="deadline">Nearest deadline</option>
+      <option value="examDate">Nearest exam date</option>
+      <option value="az">Name: A–Z</option>
+      <option value="za">Name: Z–A</option>
+      <option value="recent">Recently added</option>
+    </select>
+  </section>
+
+  <div class="chips" id="chips"></div>
+
+  <div id="examGrid" class="grid"></div>
+</main>
+
+<!-- Add / Update modal -->
+<div class="modal hidden" id="formModal">
+  <form class="modal-box" id="examForm">
+    <div class="modal-head">
+      <h2 id="formTitle">Add Exam</h2>
+      <button type="button" class="btn icon" data-close aria-label="Close">✕</button>
+    </div>
+    <div class="modal-body form-grid">
+      <label class="full">Name of Exam *
+        <input name="name" required maxlength="120" placeholder="e.g. IBPS PO 2027">
+      </label>
+      <label>Qualification needed *
+        <select name="qualification" required></select>
+      </label>
+      <label>Category *
+        <input name="category" list="categoryList" required maxlength="40" placeholder="Bank, Railways, SSC…">
+        <datalist id="categoryList"></datalist>
+      </label>
+      <label>Conducting body
+        <input name="conductingBody" maxlength="80" placeholder="e.g. IBPS">
+      </label>
+      <label>My status
+        <select name="status"></select>
+      </label>
+      <label>Application start
+        <input type="date" name="applyStart">
+      </label>
+      <label>Application last date
+        <input type="date" name="applyEnd">
+      </label>
+      <label>Exam date
+        <input type="date" name="examDate">
+      </label>
+      <label>Vacancies
+        <input name="vacancies" maxlength="30">
+      </label>
+      <label>Age limit
+        <input name="ageLimit" maxlength="40" placeholder="e.g. 20–30 years">
+      </label>
+      <label>Application fee
+        <input name="fee" maxlength="60" placeholder="e.g. ₹850 (General)">
+      </label>
+      <label class="full">YouTube link
+        <input type="url" name="youtubeLink" maxlength="300" placeholder="https://youtube.com/…">
+      </label>
+      <label class="full">Exam details link
+        <input type="url" name="detailsLink" maxlength="300" placeholder="https://…">
+      </label>
+      <label class="full">Apply online link
+        <input type="url" name="applyLink" maxlength="300" placeholder="https://…">
+      </label>
+      <label class="full">Notes (syllabus, pattern, strategy)
+        <textarea name="notes" rows="4" maxlength="1000"></textarea>
+      </label>
+      <p class="form-error full" id="formError"></p>
+    </div>
+    <div class="modal-foot">
+      <button type="button" class="btn ghost" data-close>Cancel</button>
+      <button type="submit" class="btn primary" id="saveExamBtn">Save Exam</button>
+    </div>
+  </form>
+</div>
+
+<!-- Details modal -->
+<div class="modal hidden" id="detailModal">
+  <div class="modal-box large" role="dialog" aria-modal="true">
+    <div class="modal-head">
+      <h2 id="detailTitle"></h2>
+      <button type="button" class="btn icon" data-close aria-label="Close">✕</button>
+    </div>
+    <div class="modal-body" id="detailBody"></div>
+    <div class="modal-foot">
+      <button class="btn danger" id="deleteBtn">Delete</button>
+      <span class="spacer"></span>
+      <button class="btn ghost" id="primaryBtn"></button>
+      <button class="btn ghost" id="downloadBtn">⬇ Download PDF</button>
+      <button class="btn primary" id="updateBtn">✎ Update</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast hidden" id="toast"></div>
+
+<script src="js/api.js"></script>
+<script src="js/utils.js"></script>
+<script src="js/exams.js"></script>
+<script src="js/navbar.js"></script>
+</body>
+</html>
